@@ -5,7 +5,7 @@ import { SetStateAction, useEffect } from "react";
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
-  currency: "USD",
+  currency: "THB",
   maximumFractionDigits: 2,
 });
 
@@ -13,22 +13,19 @@ export default function CurrentTablePort({
   stocks,
   setStocks,
   addStock,
-  removeStock,
+  clearStock,
   setTotalCurrentMoney,
+  handleSaveStock,
 }: {
   stocks: Stock[];
   setStocks: (stocks: SetStateAction<Stock[]>) => void;
   addStock: () => void;
-  removeStock: (id: string) => void;
+  clearStock: (id: string) => void;
   setTotalCurrentMoney: (totalMoney: number) => void;
+  handleSaveStock: () => void;
 }) {
   const total = stocks.reduce((sum, r) => {
-    if (r.amount != "") {
-      const n = parseFloat(r.amount);
-      return sum + (Number.isFinite(n) ? n : 0);
-    } else {
-      return sum;
-    }
+    return sum + (Number.isFinite(r.amount) ? r.amount : 0);
   }, 0);
 
   const updateRow = (id: string, patch: Partial<Stock>) => {
@@ -50,15 +47,14 @@ export default function CurrentTablePort({
           <thead>
             <tr className="border-b bg-gray-50 text-left text-sm text-background">
               <th className="p-3">หุ้น (Symbol)</th>
-              <th className="p-3">มูลค่าสินทรัพย์ (USD)</th>
+              <th className="p-3">มูลค่าสินทรัพย์ (THB)</th>
               <th className="p-3 text-right">สัดส่วนปัจจุบัน (%)</th>
             </tr>
           </thead>
           <tbody>
-            {stocks.map((stock) => {
-              const amount = stock.amount !== "" ? parseFloat(stock.amount) : 0;
-              const amt = typeof amount === "number" ? amount : 0;
-              const percent = total > 0 ? (amt / total) * 100 : 0;
+            {stocks.map((stock, index) => {
+              const amount = stock.amount;
+              const percent = total > 0 ? (amount / total) * 100 : 0;
 
               return (
                 <tr key={stock.id} className="border-b last:border-0">
@@ -77,12 +73,19 @@ export default function CurrentTablePort({
                   <td className="p-3 align-middle">
                     <input
                       inputMode="decimal"
-                      value={stock.amount === "" ? "" : stock.amount}
-                      onChange={(e) =>
+                      value={stock.amount}
+                      onChange={(e) => {
+                        let val = e.target.value.replace(/[^0-9.]/g, "");
+
+                        const parts = val.split(".");
+                        if (parts.length > 2) {
+                          val = parts[0] + "." + parts.slice(1).join("");
+                        }
+
                         updateRow(stock.id, {
-                          amount: e.target.value,
-                        })
-                      }
+                          amount: parseFloat(val),
+                        });
+                      }}
                       placeholder="เช่น 15000"
                       className="w-full rounded-md border px-3 py-2 text-right outline-none focus:ring"
                     />
@@ -97,7 +100,7 @@ export default function CurrentTablePort({
                       </span>
                       <button
                         className="rounded-md border px-3 py-1 text-sm hover:bg-gray-50"
-                        onClick={() => removeStock(stock.id)}
+                        onClick={() => clearStock(stock.id)}
                         title="ลบแถว"
                       >
                         ลบ
@@ -126,6 +129,12 @@ export default function CurrentTablePort({
           onClick={addStock}
         >
           + เพิ่มแถว
+        </button>
+        <button
+          className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-gray-50"
+          onClick={handleSaveStock}
+        >
+          บันทึก
         </button>
       </div>
     </div>
